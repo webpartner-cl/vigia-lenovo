@@ -1,0 +1,28 @@
+name: vigia
+on:
+  schedule: [{ cron: "*/5 * * * *" }]
+  workflow_dispatch:
+concurrency: vigia
+jobs:
+  latido:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/cache/restore@v4
+        with: { path: estado, key: estado-${{ github.run_id }}, restore-keys: estado- }
+      - name: probar y avisar
+        env:
+          TOK: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          CHAT: ${{ secrets.TELEGRAM_CHAT_ID }}
+          URL: ${{ vars.URL_LATIDO || 'https://n8n.webpartners.cl/healthz' }}
+        run: |
+          ok=0
+          for i in 1 2 3; do curl -sf -m 20 -o /dev/null "$URL" && { ok=1; break; }; sleep 60; done
+          antes=$(cat estado 2>/dev/null || echo arriba)
+          tg() { curl -s -m 20 -o /dev/null "https://api.telegram.org/bot$TOK/sendMessage" --data-urlencode "chat_id=$CHAT" --data-urlencode "text=$1"; }
+          if [ $ok = 0 ] && [ "$antes" = arriba ]; then tg "Vigia: el Lenovo no responde hace 3 min o mas ($(date -u +%H:%MZ)). Revisa luz e internet en la casa."; echo abajo > estado
+          elif [ $ok = 1 ] && [ "$antes" = abajo ]; then tg "Vigia: el Lenovo volvio."; echo arriba > estado
+          else echo "$antes" > estado; fi
+          echo "ok=$ok antes=$antes"
+      - uses: actions/cache/save@v4
+        with: { path: estado, key: estado-${{ github.run_id }} }
