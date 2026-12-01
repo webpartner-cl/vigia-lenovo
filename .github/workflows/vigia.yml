@@ -1,6 +1,7 @@
 name: vigia
 on:
-  schedule: [{ cron: "*/5 * * * *" }]
+  schedule:
+    - cron: "*/5 * * * *"
   workflow_dispatch:
 concurrency: vigia
 jobs:
@@ -9,7 +10,10 @@ jobs:
     timeout-minutes: 6
     steps:
       - uses: actions/cache/restore@v4
-        with: { path: estado, key: estado-${{ github.run_id }}, restore-keys: estado- }
+        with:
+          path: estado
+          key: estado-${{ github.run_id }}
+          restore-keys: estado-
       - name: probar y avisar
         env:
           TOK: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -25,4 +29,6 @@ jobs:
           else echo "$antes" > estado; fi
           echo "ok=$ok antes=$antes"
       - uses: actions/cache/save@v4
-        with: { path: estado, key: estado-${{ github.run_id }} }
+        with:
+          path: estado
+          key: estado-${{ github.run_id }}
